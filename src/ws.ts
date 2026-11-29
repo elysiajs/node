@@ -23,7 +23,7 @@ export interface NodeWebSocketContext {
 	ping: ElysiaWS['ping']
 	pong: ElysiaWS['pong']
 	open(ws: Peer): Promise<void>
-	message(ws: ServerWebSocket<any>, message: string): Promise<void>
+	message(ws: ServerWebSocket<any>, message: string | Uint8Array): Promise<void>
 	drain(ws: ServerWebSocket<any>): Promise<void>
 	close(ws: ServerWebSocket<any>, code: number, reason: string): Promise<void>
 	error(ws: ServerWebSocket<any>, error: WSError): void
@@ -176,14 +176,6 @@ export function createWebSocketAdapter() {
 						}
 					},
 					async message(ws, message) {
-						if (message.includes('ping')) {
-							try {
-								return void ws.pong(message)
-							} catch (error) {
-								handleErrors?.(ws, error)
-							}
-						}
-
 						if (parseMessage)
 							message = await parseMessage(ws, message)
 
@@ -273,8 +265,12 @@ export function createWebSocketAdapter() {
 			message(ws, message) {
 				const context = ws.context as any as NodeWebSocketContext
 
-				// ws is parsed in context.open
-				context.message(ws as any as ServerWebSocket, message.text())
+				context.message(
+					ws as any as ServerWebSocket,
+					typeof message.rawData === 'string'
+						? message.text()
+						: message.uint8Array()
+				)
 			},
 			close(ws, detail) {
 				const context = ws.context as any as NodeWebSocketContext

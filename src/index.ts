@@ -80,6 +80,14 @@ export const node = () => {
 				const hostname = server.serveOptions.host ?? 'localhost'
 				const port = server.options.port
 
+				const onBeforeExit = () => {
+					server.close()
+
+					if (app.event.stop)
+						for (let i = 0; i < app.event.stop.length; i++)
+							app.event.stop[i].fn(this)
+				}
+
 				const serverInfo: Server = {
 					...server,
 					id: randomId(),
@@ -123,6 +131,7 @@ export const node = () => {
 						)
 					},
 					stop(closeActiveConnections) {
+            process.off('beforeExit', onBeforeExit)
 						return server.close(closeActiveConnections)
 					},
 					upgrade() {
@@ -131,7 +140,7 @@ export const node = () => {
 						)
 					},
 					url: new URL(
-						`http://${hostname === '::' ? 'localhost' : hostname}:${port}`
+						`http://${hostname === '::' ? 'localhost' : hostname.includes(':') ? `[${hostname}]` : hostname}:${port}`
 					),
 					[Symbol.dispose]() {
 						server.close()
@@ -153,7 +162,6 @@ export const node = () => {
 						app.event.start[i].fn(this)
 
 				process.on('beforeExit', () => {
-					// `app.stop()` already closed the server and ran the stop hooks.
 					if (app.server !== serverInfo) return
 
 					server.close()
