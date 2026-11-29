@@ -139,7 +139,7 @@ export const createNodeAdapter = (
 					upgrade: ws.upgrade
 				}),
 				url: new URL(
-					`http://${hostname === '::' ? 'localhost' : hostname}:${port}`
+					`http://${hostname === '::' ? 'localhost' : hostname.includes(':') ? `[${hostname}]` : hostname}:${port}`
 				),
 				[Symbol.dispose]() {
 					server.close()

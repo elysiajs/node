@@ -228,3 +228,24 @@ test('response is fixed once the handler returns', async () => {
 		await app.stop(true)
 	}
 })
+
+test('builds a valid url for an IPv6 hostname', async (t) => {
+	const port = 30000 + Math.floor(Math.random() * 20000)
+	let app
+	try {
+		app = new Elysia({ adapter: http() })
+			.get('/', 'ok')
+			.listen({ hostname: '::1', port })
+	} catch (error) {
+		// IPv6 loopback unavailable on this host
+		if (error?.code === 'EADDRNOTAVAIL') return t.skip()
+		throw error
+	}
+
+	try {
+		assert.equal(app.server.url.href, `http://[::1]:${port}/`)
+		assert.equal(await (await fetch(app.server.url)).text(), 'ok')
+	} finally {
+		await app.stop(true)
+	}
+})
