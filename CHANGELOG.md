@@ -1,8 +1,12 @@
+# 2.0.0-rc.2 - 29 Nov 2026
+Bug fix:
+- [#57](https://github.com/elysiajs/node/issues/57) process doesn't exit on SIGINT, srvx graceful shutdown is now opt-in
+- [#61](https://github.com/elysiajs/node/issues/61) app crashes on startup when bundled without node condition
+- server.url is invalid for IPv6 hostname
 
 # 2.0.0-rc.0 - 20 Oct 2026
 Change:
 - Add support for Elysia 2.0
-
 
 # 2.0.0-beta.3 - 11 Oct 2026
 Bug fix:

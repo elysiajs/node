@@ -14,7 +14,7 @@ import { WebStandardAdapter } from 'elysia/adapter/web-standard'
 import { requestId } from 'elysia/utils'
 import type { Server } from 'elysia/universal'
 
-import type { serve as serveHttp } from 'srvx'
+import type { serve as serveHttp } from 'srvx/node'
 
 import { mapCompactResponse, mapResponse } from './handle'
 import type { createWebSocketAdapter } from './ws'
@@ -54,6 +54,8 @@ export const createNodeAdapter = (
 			const serverOptions: ServerOptions =
 				typeof options === 'object'
 					? {
+							// srvx's SIGINT handler would block Node's default exit (#57), opt-in only
+							gracefulShutdown: false,
 							...options,
 							node: {
 								exclusive: options.reusePort === false,
@@ -68,6 +70,7 @@ export const createNodeAdapter = (
 							port: +options,
 							node: { exclusive: false },
 							silent: true,
+							gracefulShutdown: false,
 							fetch: app.fetch,
 							websocket: ws ? ws.createConfig(app) : undefined
 						} as any)

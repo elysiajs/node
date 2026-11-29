@@ -1,4 +1,4 @@
-import { serve } from 'crossws/server'
+import { serve } from 'crossws/server/node'
 import { websocket } from 'elysia/websocket'
 
 import { createNodeAdapter } from './adapter'
