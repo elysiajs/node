@@ -5,10 +5,13 @@ import { FastResponse as Response } from 'srvx'
 import {
 	createStreamHandler,
 	handleSet,
-	responseToSetHeaders,
 	streamResponse
 } from 'elysia/adapter/utils'
-import { handleFile, createResponseHandler } from './utils'
+import {
+	handleFile,
+	createResponseHandler,
+	responseToSetHeaders
+} from './utils'
 
 import { ElysiaFile, mime } from 'elysia/universal/file'
 import { isNotEmpty } from 'elysia/utils'
@@ -63,12 +66,12 @@ export const mapResponse = (
 
 		switch (response?.constructor?.name) {
 			case 'String':
-				set.headers['content-type'] = 'text/plain'
+				if (!set.headers['content-type']) set.headers['content-type'] = 'text/plain'
 				return new Response(response as string, set as any)
 
 			case 'Array':
 			case 'Object':
-				set.headers['content-type'] = 'application/json'
+				if (!set.headers['content-type']) set.headers['content-type'] = 'application/json'
 				return new Response(JSON.stringify(response), set as any)
 
 			case 'ElysiaFile':
@@ -210,7 +213,9 @@ export const mapResponse = (
 		return handleStream(
 			streamResponse(response),
 			responseToSetHeaders(response as Response, set),
-			request
+			request,
+			// @ts-ignore elysia >= 1.4.22
+			true // don't auto-format SSE for pre-formatted Response
 		) as any
 
 	// Stream response defers a 'set' API, assume that it may include 'set'
@@ -236,12 +241,12 @@ export const mapEarlyResponse = (
 
 		switch (response?.constructor?.name) {
 			case 'String':
-				set.headers['content-type'] = 'text/plain'
+				if (!set.headers['content-type']) set.headers['content-type'] = 'text/plain'
 				return new Response(response as string, set as any)
 
 			case 'Array':
 			case 'Object':
-				set.headers['content-type'] = 'application/json'
+				if (!set.headers['content-type']) set.headers['content-type'] = 'application/json'
 				return new Response(JSON.stringify(response), set as any)
 
 			case 'ElysiaFile':
@@ -440,7 +445,9 @@ export const mapEarlyResponse = (
 					return handleStream(
 						streamResponse(response as Response),
 						responseToSetHeaders(response as Response),
-						request
+						request,
+						// @ts-ignore elysia >= 1.4.22
+						true // don't auto-format SSE for pre-formatted Response
 					) as any
 
 				return response as Response
@@ -598,7 +605,9 @@ export const mapCompactResponse = (
 				return handleStream(
 					streamResponse(response as Response),
 					responseToSetHeaders(response as Response),
-					request
+					request,
+					// @ts-ignore elysia >= 1.4.22
+					true // don't auto-format SSE for pre-formatted Response
 				) as any
 
 			return response as Response

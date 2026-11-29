@@ -1,3 +1,22 @@
+# 1.4.7 - 29 Nov 2026
+Bug fix:
+- [#67](https://github.com/elysiajs/node/issues/67) app.stop() throws "Elysia isn't running" because listen does not set app.server
+- websocket ping
+- websocket binary message is decoded as text
+- server.url is invalid for IPv6 hostname
+- beforeExit listener leaks on every listen
+- [#56](https://github.com/elysiajs/node/issues/56) set.headers['content-type'] is overridden when returning string or JSON
+- [#57](https://github.com/elysiajs/node/issues/57) process doesn't exit on SIGINT, srvx graceful shutdown is now opt-in
+- [#58](https://github.com/elysiajs/node/issues/58) routes from async plugin are not served after listen
+- [#59](https://github.com/elysiajs/node/issues/59) headers are dropped from chunked Response
+- [#61](https://github.com/elysiajs/node/issues/61) app crashes on startup when bundled without node condition
+- [#62](https://github.com/elysiajs/node/issues/62) websocket route in sub-app with its own adapter fails
+- [#63](https://github.com/elysiajs/node/issues/63) websocket beforeHandle runs twice per upgrade
+- websocket upgrade context is never released from store
+
+Change:
+- peer dependency elysia is now >= 1.4.22 (for skipFormat on pre-formatted stream)
+
 # 1.4.6 - 20 May 2026
 Bug fix:
 - use @elysia namespace

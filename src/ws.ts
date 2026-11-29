@@ -33,8 +33,11 @@ export interface NodeWebSocketPeer extends Omit<Peer, 'context'> {
 	context: NodeWebSocketContext
 }
 
+// shared by every node() instance: a ws route registered on a sub-app with its own
+// adapter is upgraded by the root app's adapter (#62). ids are random, no collisions
+const store: Record<string, NodeWebSocketContext> = {}
+
 export function createWebSocketAdapter() {
-	const store: Record<string, NodeWebSocketContext> = {}
 
 	function handler(app: AnyElysia, path: string, options: AnyWSLocalHook) {
 		const { parse, body, response, ...rest } = options
@@ -121,11 +124,6 @@ export function createWebSocketAdapter() {
 				const parseMessage = parse
 					? createWSMessageParser(parse)
 					: undefined
-
-				if (typeof options.beforeHandle === 'function') {
-					const result = options.beforeHandle(context)
-					if (result instanceof Promise) await result
-				}
 
 				const errorHandlers = [
 					...(options.error
@@ -251,6 +249,9 @@ export function createWebSocketAdapter() {
 
 				const context = store[id]
 				if (!context) return response
+
+				// the peer holds it from here, otherwise every upgrade leaks its context
+				delete store[id]
 
 				return {
 					context: context as any,

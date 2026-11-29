@@ -3,11 +3,25 @@ import type { ReadStream } from 'fs'
 
 import { isNotEmpty, StatusMap } from 'elysia/utils'
 import type { Context } from 'elysia/context'
-import {
-	createStreamHandler,
-	responseToSetHeaders,
-	streamResponse
-} from 'elysia/adapter/utils'
+import { createStreamHandler, streamResponse } from 'elysia/adapter/utils'
+
+// elysia's version only copies keys already in set.headers when not on Bun,
+// so a proxied chunked Response lost every header, content-type included (#59)
+export const responseToSetHeaders = (
+	response: Response,
+	set: Context['set'] = { headers: {}, status: 200 }
+): Context['set'] => {
+	response.headers.forEach((value, key) => {
+		if (key === 'content-encoding') return
+
+		set.headers[key] =
+			key === 'set-cookie' ? (response.headers.getSetCookie() as any) : value
+	})
+
+	if (set.status === 200) set.status = response.status
+
+	return set
+}
 
 export const handleFile = (
 	response: ReadStream | File | Blob,

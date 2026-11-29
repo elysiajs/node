@@ -15,7 +15,8 @@ import { WebStandardAdapter } from 'elysia/adapter/web-standard'
 import type { Server } from 'elysia/universal'
 import { isNumericString, randomId } from 'elysia/utils'
 
-import { serve } from 'crossws/server'
+// node entry directly: bundlers without the node condition pick the generic build (#61)
+import { serve } from 'crossws/server/node'
 
 import { createWebSocketAdapter, type NodeWebSocketContext } from './ws'
 
@@ -48,24 +49,29 @@ export const node = () => {
 					options = parseInt(options)
 				}
 
+				const fetch = (request: Request) => app.fetch(request)
+
+				// gracefulShutdown: srvx's SIGINT handler blocks Node's default exit (#57), opt-in only
 				const serverOptions: Parameters<typeof serve>[0] =
 					typeof options === 'number'
 						? ({
 								port: options,
 								silent: true,
+								gracefulShutdown: false,
 								websocket: ws.createConfig(app),
-								fetch: app.fetch,
+								fetch,
 								reusePort: true
 							} as any)
 						: {
 								reusePort: true,
+								gracefulShutdown: false,
 								...options,
 								silent: true,
 								websocket: ws.createConfig(app),
-								fetch: app.fetch
+								fetch
 							}
 
-				let server = serve(serverOptions)
+				const server = serve(serverOptions)
 				const nodeServer = server.node?.server as
 					| NodeServer<typeof IncomingMessage, typeof ServerResponse>
 					| Http2Server<
@@ -81,6 +87,8 @@ export const node = () => {
 				const port = server.options.port
 
 				const onBeforeExit = () => {
+					if (app.server !== serverInfo) return
+
 					server.close()
 
 					if (app.event.stop)
@@ -119,10 +127,8 @@ export const node = () => {
 					unref() {
 						nodeServer?.unref()
 					},
+					// fetch is late-bound, nothing to restart
 					reload() {
-						nodeServer?.close()
-						server = serve(serverOptions)
-
 						return serverInfo
 					},
 					requestIP() {
@@ -131,7 +137,7 @@ export const node = () => {
 						)
 					},
 					stop(closeActiveConnections) {
-            process.off('beforeExit', onBeforeExit)
+						process.off('beforeExit', onBeforeExit)
 						return server.close(closeActiveConnections)
 					},
 					upgrade() {
@@ -161,15 +167,12 @@ export const node = () => {
 					for (let i = 0; i < app.event.start.length; i++)
 						app.event.start[i].fn(this)
 
-				process.on('beforeExit', () => {
-					if (app.server !== serverInfo) return
+				process.on('beforeExit', onBeforeExit)
 
-					server.close()
-
-					if (app.event.stop)
-						for (let i = 0; i < app.event.stop.length; i++)
-							app.event.stop[i].fn(this)
-				})
+				// @ts-ignore private property
+				if (app.promisedModules.size)
+					// @ts-ignore private property
+					app.promisedModules.then(() => app.compile())
 			}
 		}
 	} satisfies ElysiaAdapter
