@@ -130,9 +130,9 @@ export const node = () => {
 							"This adapter doesn't support Bun requestIP method"
 						)
 					},
-					stop() {
-						process.off('beforeExit', onBeforeExit)
-						return server.close()
+					stop(closeActiveConnections) {
+            process.off('beforeExit', onBeforeExit)
+						return server.close(closeActiveConnections)
 					},
 					upgrade() {
 						throw new Error(
@@ -149,6 +149,9 @@ export const node = () => {
 					raw: server
 				} satisfies Server
 
+				// `stop` of the web standard adapter reads `app.server`.
+				app.server = serverInfo
+
 				if (callback) callback(serverInfo)
 
 				// @ts-ignore private property
@@ -158,7 +161,15 @@ export const node = () => {
 					for (let i = 0; i < app.event.start.length; i++)
 						app.event.start[i].fn(this)
 
-				process.on('beforeExit', onBeforeExit)
+				process.on('beforeExit', () => {
+					if (app.server !== serverInfo) return
+
+					server.close()
+
+					if (app.event.stop)
+						for (let i = 0; i < app.event.stop.length; i++)
+							app.event.stop[i].fn(this)
+				})
 			}
 		}
 	} satisfies ElysiaAdapter
